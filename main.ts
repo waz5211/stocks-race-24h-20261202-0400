@@ -8,8 +8,8 @@
 // pre-market and the US session and gave part of it back overnight.
 //
 // So this bot does one thing, patiently:
-//   * Buy the four assets in eight equal tranches over the first six hours of
-//     the window (one tranche every 45 minutes), splitting each tranche
+//   * Buy the four assets in nine equal tranches over the first six hours of
+//     the window (one tranche every 40 minutes), splitting each tranche
 //     equally across the four symbols. Scaling in spreads the entry instead
 //     of betting the open on a single minute.
 //   * From the sixth tranche on, a tranche only buys a symbol whose close is
@@ -19,9 +19,12 @@
 //     whole, and the symbol is not re-bought for 120 bars (no catching a
 //     falling knife). If equity ever falls 400 bps from its peak, everything
 //     is liquidated and the bot stops trading for the rest of the window.
-//   * Sell the positions back in tranches across 20:00-21:00 UTC, and sell
+//   * Sell the positions back in tranches across 20:30-21:00 UTC, and sell
 //     anything left in full from 21:00 UTC on, so the bot is flat overnight
-//     and never relies on the end-of-window flatten.
+//     and never relies on the end-of-window flatten. The exit is kept in the
+//     last half hour of the session: on the dev window the drift ran into the
+//     close, while selling earlier left money on the table and holding past
+//     21:00 caught the overnight give-back.
 //
 // Everything is a deterministic function of the bars: no clock, no network,
 // no randomness, no files. Scheduling uses bar times only (the buy tranches
@@ -31,10 +34,10 @@
 
 import { BPS, runBars, type BarsState, type BuyInput, type SellInput } from './vendor/makefun-bars.ts';
 
-/** Minutes after the window's first bar at which the eight buy tranches fall due. */
-const BUY_OFFSETS_MIN = [45, 90, 135, 180, 225, 270, 315, 360];
+/** Minutes after the window's first bar at which the nine buy tranches fall due. */
+const BUY_OFFSETS_MIN = [40, 80, 120, 160, 200, 240, 280, 320, 360];
 /** UTC minutes after midnight of the window's first day at which sells start. */
-const SELL_CLOCK_MIN = [1200, 1210, 1220, 1230, 1240, 1250, 1255, 1260]; // 20:00-21:00 UTC
+const SELL_CLOCK_MIN = [1230, 1235, 1240, 1245, 1250, 1255, 1258, 1260]; // 20:30-21:00 UTC
 /** First buy tranche index at which the trend gate applies (0-based). */
 const GATE_FROM = 5;
 /** EMA span for the trend gate. */
